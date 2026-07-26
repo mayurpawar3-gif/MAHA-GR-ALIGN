@@ -1,63 +1,60 @@
-from core.logger import logger
-from core.config import PORTAL_URL
+from core.browser import Browser
+from config.departments import DEPARTMENTS
 
-from collectors.portal import Portal
-from collectors.department import DepartmentCollector
-from collectors.scraper import GRScraper
-
-from config.departments import DEPARTMENTS, MAX_PER_DEPARTMENT
+from collectors.registry import COLLECTOR_MAP
+from collectors.generic import GenericCollector
 
 
 def main():
 
-    logger.info("=" * 60)
-    logger.info("MGKC COLLECTOR")
-    logger.info("=" * 60)
+    print("=" * 80)
+    print("MAHA-GR-ALIGN COLLECTOR")
+    print("=" * 80)
 
-    portal = Portal()
+    browser = Browser()
+    browser.start()
 
-    logger.info("Starting Chrome...")
-    portal.start()
+    completed = 0
+    failed = 0
 
-    logger.success("Chrome Started")
+    for department in DEPARTMENTS:
 
-    logger.info("Opening Portal...")
-    portal.open(PORTAL_URL)
+        if not department["enabled"]:
+            continue
 
-    logger.success("Portal Opened Successfully")
+        print("\n" + "=" * 80)
+        print(f"Department : {department['name']}")
+        print("=" * 80)
 
-    collector = DepartmentCollector(portal.driver)
+        try:
 
-    scraper = GRScraper(portal.driver)
+            collector_class = COLLECTOR_MAP.get(
+                department["collector"],
+                GenericCollector
+            )
 
-    print("\n")
+            collector = collector_class(browser, department)
 
-    # -----------------------------
-    # Loop over all departments
-    # -----------------------------
+            collector.run()
 
-    for index, department in enumerate(DEPARTMENTS, start=1):
+            completed += 1
 
-        print("=" * 70)
-        print(f"[{index}/{len(DEPARTMENTS)}] {department}")
-        print("=" * 70)
+        except Exception as e:
 
-        logger.info(f"Selecting Department : {department}")
+            failed += 1
 
-        collector.select_department(department)
+            print(f"\n❌ Failed : {department['name']}")
+            print(e)
 
-        logger.success("Department Selected")
+            continue
 
-        scraper.scrape_department(
-            department_name=department,
-            limit=MAX_PER_DEPARTMENT
-        )
+    browser.close()
 
-    logger.success("ALL DEPARTMENTS COMPLETED")
-
-    input("\nPress ENTER to close...")
-
-    portal.stop()
+    print("\n" + "=" * 80)
+    print("COLLECTION FINISHED")
+    print("=" * 80)
+    print(f"Completed : {completed}")
+    print(f"Failed    : {failed}")
 
 
 if __name__ == "__main__":
