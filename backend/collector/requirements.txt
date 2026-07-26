@@ -1,0 +1,9 @@
+selenium
+webdriver-manager
+requests
+beautifulsoup4
+lxml
+pandas
+tqdm
+loguru
+httpx
